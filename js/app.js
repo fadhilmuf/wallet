@@ -702,6 +702,47 @@ function record(list) {
     saved(...made);
 }
 
+// --- reset: hapus catatan bulan ini atau semuanya
+function doReset(all) {
+    const was = { items, past, active, opened: [...opened], start: { ...WALLETS } };
+    pending = null; needName = null; adminFor = null; lastMade = []; selected = null;
+    items = [];
+    if (all) {
+        past = []; active = 'Cash'; opened.clear();
+        for (const w of Object.keys(WALLETS)) WALLETS[w] = 0;
+    } else for (const w of Object.keys(WALLETS)) if (!WALLETS[w] && !balance(w)) opened.delete(w); // uang pertama berikutnya dihitung uang awal lagi
+    $('msg').value = '';
+    render();
+    const undo = sym('Balikin', icon('undo'), el('small', '', 'Balikin'));
+    undo.onclick = () => {
+        items = was.items.concat(items); past = was.past; active = was.active;
+        was.opened.forEach(w => opened.add(w));
+        for (const w of Object.keys(was.start)) WALLETS[w] = was.start[w];
+        $('reply').replaceChildren(); render(); $('msg').focus();
+    };
+    lastUndo = undo;
+    const what = all ? 'Semua catatan' : 'Catatan ' + MONTHS[NOW.getMonth()];
+    $('reply').replaceChildren(say(what + ' udah dihapus', icon('trash'), bold(what), 'udah dihapus'), undo);
+}
+function askReset(only) {
+    const total = every().length;
+    stopAsking();
+    if (!total && !Object.values(WALLETS).some(Boolean)) { pending = null; $('msg').value = ''; return tell('Belum ada catatan', icon('check'), bold('Belum ada catatan')); }
+    const month = MONTHS[NOW.getMonth()], choice = (label, n, value) => [`Hapus ${label}, ${n} catatan`, [el('small', '', `${label} (${n})`)], value, value.month && !n];
+    const options = [...(only === 'all' ? [] : [choice(month + ' aja', items.length, { month: true })]), ...(only === 'month' ? [] : [choice('Semuanya', total, { all: true })])];
+    const next = a => a.month ? doReset(false) : a.all && only !== 'month' ? doReset(true) : askReset(only);
+    resetting = next;
+    ask(say('Catatan mana yang mau dihapus?', icon('trash'), bold('Hapus yang mana?')), options, next);
+}
+let resetting = null;
+function resetCommand(text, waiting) {
+    const t = text.toLowerCase().trim(), month = /\b(bulan|bln)\s+(ini|itu)\b/.test(t) || t.split(/\s+/).includes(MONTHS[NOW.getMonth()].toLowerCase());
+    if (waiting && waiting === resetting && /^(bulan ini|bulan itu)$/.test(t)) { waiting({ month: true }); return true; }
+    if (!/^(tolong\s+)?(reset|riset|mulai dari (nol|awal)|hapus (semua|semuanya)(\s+(catatan|data|duit|transaksi)(nya)?)?$)/.test(t) || tokenize(t).some(toAmount)) return false;
+    askReset(month ? 'month' : /\b(semua|semuanya|nol|awal)\b/.test(t) ? 'all' : null);
+    return true;
+}
+
 // --- tambah wallet
 const IDEAS = ['BCA', 'GoPay', 'Dana', 'OVO', 'ShopeePay', 'Mandiri', 'BRI', 'BNI', 'SeaBank', 'Jago'];
 function walletProblem(name) {
@@ -1168,7 +1209,7 @@ $('chat').onsubmit = e => {
     if (answer) return pending(answer);
     const waiting = pending;
     pending = null;
-    if (exportCommand(text) || walletCommand(text)) return;
+    if (resetCommand(text, waiting) || exportCommand(text) || walletCommand(text)) return;
     const born = [], undoBefore = lastUndo;
     for (let w; (w = bornWallet(text));) born.push(w);
     run(text, named, waiting);

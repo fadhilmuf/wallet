@@ -51,8 +51,7 @@ function send(promise) {
 const store = {
     save() {
         if (!loaded) return;
-        const batch = db.batch(), now = new Set();
-        let changes = 0;
+        const now = new Set(), writes = [];
         for (const i of items) { i.key ??= txRef.doc().id; fixTime(i); }
         for (const i of every()) {
             now.add(i.key);
@@ -60,11 +59,14 @@ const store = {
             if (synced.get(i.key) === text) continue;
             synced.set(i.key, text);
             const { at, ...rest } = doc;
-            batch.set(txRef.doc(i.key), { ...rest, createdAt: Stamp.fromMillis(at) });
-            changes++;
+            writes.push(b => b.set(txRef.doc(i.key), { ...rest, createdAt: Stamp.fromMillis(at) }));
         }
-        for (const key of [...synced.keys()]) if (!now.has(key)) { synced.delete(key); batch.delete(txRef.doc(key)); changes++; }
-        if (changes) send(batch.commit());
+        for (const key of [...synced.keys()]) if (!now.has(key)) { synced.delete(key); writes.push(b => b.delete(txRef.doc(key))); }
+        for (let n = 0; n < writes.length; n += 400) { // satu kiriman ada batasnya
+            const batch = db.batch();
+            writes.slice(n, n + 400).forEach(w => w(batch));
+            send(batch.commit());
+        }
         const p = prefs(), text = JSON.stringify(p);
         if (text !== syncedPrefs) { syncedPrefs = text; send(userRef.set(p, { merge: true })); }
     },
@@ -169,8 +171,9 @@ function drawAccount() {
     $('a-name').textContent = guest ? 'Tamu' : u.displayName || 'Akun lu';
     $('a-mail').textContent = guest ? 'Catatan lu dihapus begitu keluar. Masuk pakai Google kalau mau disimpan.' : u.email || '';
     $('a-note').textContent = '';
-    if (guest) accountButtons(['Simpan ke akun Google', 'main', keepGuest], ['Keluar', '', () => confirmLeave('Semua catatan tamu bakal dihapus dan nggak bisa dibalikin.', 'Hapus dan keluar', leaveGuest)]);
-    else accountButtons(['Keluar', '', signOut], ['Hapus akun', 'del', () => confirmLeave('Akun dan semua catatan lu bakal dihapus dan nggak bisa dibalikin.', 'Hapus semuanya', removeAccount)]);
+    const reset = ['Reset catatan', '', async () => { $('a-sheet').close(); askReset(); }];
+    if (guest) accountButtons(['Simpan ke akun Google', 'main', keepGuest], reset, ['Keluar', '', () => confirmLeave('Semua catatan tamu bakal dihapus dan nggak bisa dibalikin.', 'Hapus dan keluar', leaveGuest)]);
+    else accountButtons(reset, ['Keluar', '', signOut], ['Hapus akun', 'del', () => confirmLeave('Akun dan semua catatan lu bakal dihapus dan nggak bisa dibalikin.', 'Hapus semuanya', removeAccount)]);
 }
 function confirmLeave(warning, label, run) {
     $('a-note').textContent = warning;
