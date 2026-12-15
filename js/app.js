@@ -212,6 +212,7 @@ function loanOf(name, all) {
 }
 // Selalu memberi jawaban. sure = false berarti cuma tebakan, jadi balasannya menyediakan tombol balik arah.
 function categorize(name) {
+    if (/^selisih(nya)?\b/i.test(name)) return { cat: 'Selisih', sure: true };
     const key = keyOf(name), words = key.split(' ');
     if (learned.has(key)) return { cat: learned.get(key), sure: true };
     const known = words.map(w => Object.hasOwn(dict, w) ? dict[w] : dict[w.replace(/nya$/, '')]).filter(Boolean);
@@ -534,6 +535,7 @@ function saved(...list) {
             flip.onclick = () => { learned.set(keyOf(item.name), to); setCat(item, to); render(); saved(item); };
             $('reply').append(flip);
         }
+        offerDiff(item);
     }
 }
 
@@ -802,6 +804,60 @@ function reconcile(wallet, actual) {
     render();
     saved(item);
 }
+// --- selisih yang akhirnya ketahuan: catatannya menggantikan selisih, bukan menambah pengeluaran
+const isExtra = i => i.cat === 'Pemasukan' && i.src === 'Selisih lebih';
+const openDiffs = () => items.filter(i => i.cat === 'Selisih' || isExtra(i) || i.cat === 'Lainnya' && i.wallet && /^selisih\b/i.test(i.name)).sort((a, b) => b.id - a.id);
+function takeFrom(diff, amount) { // mengembalikan cara membatalkannya
+    const was = diff.amount;
+    if (amount < was) diff.amount -= amount; else items = items.filter(i => i !== diff);
+    return () => { diff.amount = was; if (!items.includes(diff)) items.push(diff); };
+}
+function settled(diff, made, restore) {
+    render();
+    saved(...made);
+    const left = items.includes(diff) ? diff.amount : 0, note = left ? `sisa selisih ${isExtra(diff) ? money(left) : left.toLocaleString('id-ID')}` : 'selisih beres';
+    lastUndo.onclick = () => { restore(); $('reply').replaceChildren(); render(); $('msg').focus(); };
+    $('reply').append(el('span', 'tag', note));
+}
+// "selisih itu buat beli makan", "selisihnya buat parkir 5rb"
+function explainDiff(text) {
+    if (!/\bselisih/i.test(text) || /\b(harusnya|seharusnya|salah|bukan|ganti|hapus|revisi|edit|ubah|koreksi)\b/i.test(text)) return false;
+    const rest = text.replace(/\b(selisih(nya)?|itu|tuh|yang|yg|tadi|td|ternyata|rupanya|akhirnya|inget|ingat|keinget|buat|untuk|utk|bwt|karena|gara-gara|gara2|kepake|kepakai|dipake|dipakai|jadi|jadinya|maksudnya|sebenernya|sebenarnya|eh|oh)\b/gi, ' ').replace(/\s+/g, ' ').trim();
+    const list = splitItems(rest)?.map(parse);
+    if (!list || !list.some(p => p.name || p.cat === PAY || p.cat === MOVE)) return false;
+    const first = list[0], loan = first.name && loanOf(first.name), guess = categorize(first.name || '');
+    const wantIn = loan ? loan.kind === 'borrow' || loan.kind === 'lendback' : /\b(buat|untuk|utk|bwt|beli|bayar|jajan)\b/i.test(text) ? false : guess.sure ? guess.cat === 'Pemasukan' : null;
+    const diff = openDiffs().find(i => (wantIn === null || isExtra(i) === wantIn) && (!first.named || first.wallet === i.wallet));
+    if (!diff) { handle(rest); return true; } // nggak ada selisih yang cocok: catatan biasa
+    const redo = full => { stay(full, icon('alert'), bold(full)); return true; };
+    if (list.some(p => p.badDate)) return redo(`Tanggalnya cuma bisa 1–${TODAY} ${MONTH}`);
+    if (list.some(p => p.cat === PAY || p.cat === MOVE || p.paylater || p.needsService)) return redo('Hapus selisihnya dulu, baru catat paylater atau pindah saldo');
+    if (list.length === 1) first.amount ||= diff.amount;
+    if (list.some(p => !p.amount || !p.name)) return redo('Tulis jumlahnya satu-satu ya');
+    const sum = list.reduce((t, p) => t + p.amount, 0);
+    if (sum > diff.amount) return redo(`Selisihnya cuma ${isExtra(diff) ? rpm(diff.amount) : rp(diff.amount)}`);
+    const extra = isExtra(diff), undoTake = takeFrom(diff, sum), kept = items.length;
+    record(list.map(p => {
+        const c = categorize(p.name), cat = extra ? 'Pemasukan' : c.sure && c.cat !== 'Pemasukan' ? c.cat : 'Lainnya';
+        return { ...p, all: false, wallet: diff.wallet, day: p.day || diff.day, ...(loanOf(p.name) ? {} : { cat }) };
+    }));
+    const made = items.slice(kept);
+    settled(diff, made, () => { items = items.filter(i => !made.includes(i)); undoTake(); });
+    return true;
+}
+// Dicatat biasa, tapi jumlahnya pas dengan selisih: tawarkan, jangan ditebak, karena bisa saja memang belanja baru.
+function offerDiff(item) {
+    if (!(item.cat in COLORS) || openDiffs().includes(item) || !item.wallet) return;
+    const fits = openDiffs().filter(i => !isExtra(i) && i.amount === item.amount), diff = fits.find(i => i.wallet === item.wallet) || fits[0];
+    if (!diff) return;
+    const b = sym('Ini yang tadi jadi selisih', emo('Selisih'), el('small', '', 'ini selisih tadi'));
+    b.onclick = () => {
+        const wallet = item.wallet, undoTake = takeFrom(diff, item.amount);
+        item.wallet = diff.wallet;
+        settled(diff, [item], () => { item.wallet = wallet; undoTake(); });
+    };
+    $('reply').append(b);
+}
 // "saldo bca 250rb" atau "saldo bca sekarang 250.000"
 function balanceCommand(text) {
     const w = tokenize(normalize(text).toLowerCase()).filter(t => !FILLER.test(t) && !/^(sekarang|skrg|skrng|tinggal|sisa|jadi|cuma|di|ada|isinya|asli|aslinya)$/.test(t));
@@ -1003,6 +1059,7 @@ $('chat').onsubmit = e => {
     const waiting = pending;
     pending = null;
     if (exportCommand(text) || walletCommand(text) || balanceCommand(text)) return;
+    if (!named && explainDiff(text)) return;
     if (!waiting && !named && correction(text)) return;
     const p = parse(text);
     const fix = text.match(/^(?:revisi|edit|ubah|koreksi|hapus)(?:\s+(.+))?$/i);
