@@ -1,129 +1,127 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="id">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Login - Wallet</title>
-    <link rel="icon" type="image/png" href="img/logo.png">
-    <link rel="stylesheet" href="css/style.css">
-    
-    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Wallet - Masuk</title>
+<meta name="description" content="Wallet: catat pemasukan dan pengeluaran, pantau saldo dan utang, lalu unduh ke Excel.">
+<link rel="icon" type="image/png" href="/img/logo.png">
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
+<script src="/js/config.js"></script>
+<style>
+:root { --bg: #fafafa; --surface: #fff; --soft: #f4f4f5; --text: #09090b; --muted: #6b6b74; --line: #e4e4e7; --ring: #e4e4e7; --plus: #047857; --minus: #dc2626;
+    --c1: #257de0; --c2: #f47230; --c3: #00b894; --c4: #f2a600; }
+body.dark { --bg: #09090b; --surface: #18181b; --soft: #27272a; --text: #fafafa; --muted: #a1a1aa; --line: #2e2e33; --ring: #2e2e33; --plus: #34d399; --minus: #f87171;
+    --c1: #338ced; --c2: #e76624; --c3: #00a888; --c4: #d28e05; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.4 Inter, system-ui, -apple-system, sans-serif; }
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+.app { max-width: 420px; min-height: 100vh; min-height: 100dvh; margin: 0 auto; padding: 0 20px; display: flex; flex-direction: column; }
+header { display: flex; justify-content: space-between; align-items: center; padding: 16px 0 0; }
+.name { font-size: 18px; letter-spacing: -.02em; }
+.about { max-width: 340px; margin: 0; text-align: center; color: var(--muted); font-size: 15px; text-wrap: balance; }
+#theme { display: grid; place-items: center; width: 44px; height: 44px; margin-right: -10px; border: 0; border-radius: 50%; background: none; }
+#theme:hover { background: var(--soft); }
+.i { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+main { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 24px; padding: 24px 0; }
+h1 { margin: 0; font-size: 30px; line-height: 1.2; letter-spacing: -.025em; text-align: center; text-wrap: balance; }
+.demo { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 20px; }
+.chat { display: flex; flex-direction: column; justify-content: flex-end; gap: 8px; width: 100%; max-width: 320px; height: clamp(132px, 26vh, 210px); overflow: hidden; }
+.bub { flex: none; max-width: 80%; padding: 8px 14px; border-radius: 18px; font-size: 15px; animation: up .3s ease both; }
+.me { align-self: flex-end; background: var(--text); color: var(--bg); border-bottom-right-radius: 5px; }
+.it { align-self: flex-start; display: flex; align-items: center; gap: 7px; background: var(--soft); border-bottom-left-radius: 5px; animation-delay: .3s; }
+.it b { font-weight: 600; }
+.dot { width: 8px; height: 8px; border-radius: 3px; }
+@keyframes up { from { opacity: 0; transform: translateY(12px); } }
+.type { display: flex; align-items: center; width: 100%; max-width: 320px; min-height: 52px; padding: 4px 4px 4px 18px; border: 1px solid var(--line); border-radius: 26px; background: var(--surface); }
+.type p { flex: 1; margin: 0; white-space: pre; }
+.caret { display: inline-block; width: 2px; height: 18px; margin-left: 1px; vertical-align: -3px; background: var(--text); animation: blink 1s steps(2) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+.send { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; background: var(--text); color: var(--bg); transition: transform .15s; }
+.send.tap { transform: scale(.86); }
+footer { display: flex; flex-direction: column; gap: 10px; padding-bottom: 20px; }
+.btn { display: flex; justify-content: center; align-items: center; gap: 10px; width: 100%; min-height: 52px; border-radius: 26px; border: 1px solid var(--line); background: var(--surface); font-weight: 600; }
+.btn.main { border-color: var(--text); background: var(--text); color: var(--bg); }
+.btn:hover { opacity: .88; }
+.btn:disabled { opacity: .5; cursor: wait; }
+.g { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: #fff; }
+.g svg { width: 16px; height: 16px; }
+.note { margin: 0; text-align: center; color: var(--muted); font-size: 13px; }
+.note a { display: inline-block; padding: 8px; color: inherit; text-underline-offset: 3px; }
+#error { display: flex; justify-content: center; align-items: center; gap: 8px; margin: 0; color: var(--minus); font-size: 14px; }
+#error[hidden] { display: none; }
+@media (prefers-reduced-motion: reduce) { .caret, .bub { animation: none; } .send { transition: none; } }
+</style>
 </head>
-<body class="login-page">
-
-    <div class="top-nav">
-        <button id="theme-toggle" class="theme-btn"></button>
-    </div>
-
-    <div class="hero-container">
-        <h1 class="hero-title">
-            Manage your finances<br>
-            <span id="changing-word" class="highlight-word">effortlessly.</span>
-        </h1>
-        
-        <p class="hero-desc">
-            Take control of your daily cash flow without the headache. A clean, minimal expense tracker built for your everyday use.
-        </p>
-
-        <div class="hero-actions">
-            <button id="guest-login-btn" class="btn-outline">
-                Continue as Guest
-            </button>
-
-            <button id="google-login-btn" class="btn-outline" style="background: var(--text-main); color: var(--bg-body); border: none; font-weight: 600;">
-                Sign in with Google
-            </button>
+<body>
+<script>try { if (localStorage.getItem('theme') === 'dark') document.body.classList.add('dark'); } catch {}</script>
+<div class="app">
+    <header>
+        <strong class="name">Wallet</strong>
+        <button id="theme" aria-label="Ganti tema gelap atau terang" title="Ganti tema"></button>
+    </header>
+    <main>
+        <h1>Catat duit semudah chat.</h1>
+        <div class="demo" role="img" aria-label="Contoh: bakwan 3000 ditulis, lalu dibalas Makanan 3.000">
+            <div class="chat" id="chat" aria-hidden="true"></div>
+            <div class="type" aria-hidden="true"><p><span id="typed"></span><i class="caret"></i></p><span class="send" id="send"><svg class="i" viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg></span></div>
         </div>
+        <p class="about">Wallet bantu lu nyatet pemasukan dan pengeluaran, mantau saldo dan utang, terus unduh laporannya ke Excel.</p>
+    </main>
+    <footer>
+        <p id="error" role="alert" hidden><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v4M12 16h.01"/></svg>Belum berhasil masuk. Coba lagi ya.</p>
+        <button class="btn main" id="google"><span class="g"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.500c3.540 0 6.710 1.220 9.210 3.600l6.850-6.850C35.900 2.380 30.470 0 24 0 14.620 0 6.510 5.380 2.560 13.220l7.980 6.190C12.430 13.720 17.740 9.500 24 9.500z"/><path fill="#4285F4" d="M46.980 24.550c0-1.570-.15-3.090-.38-4.550H24v9.020h12.940c-.58 2.960-2.260 5.480-4.780 7.180l7.730 6c4.510-4.180 7.090-10.360 7.090-17.650z"/><path fill="#FBBC05" d="M10.530 28.590A14.500 14.500 0 0 1 9.770 24c0-1.600.27-3.140.76-4.590l-7.980-6.190A23.900 23.900 0 0 0 0 24c0 3.880.92 7.540 2.560 10.780l7.970-6.190z"/><path fill="#34A853" d="M24 48c6.480 0 11.930-2.130 15.890-5.810l-7.730-6c-2.150 1.450-4.920 2.300-8.160 2.300-6.260 0-11.570-4.220-13.470-9.910l-7.980 6.190C6.510 42.620 14.620 48 24 48z"/></svg></span><span class="label">Masuk dengan Google</span></button>
+        <button class="btn" id="guest"><span class="label">Masuk sebagai tamu</span></button>
+        <p class="note">Sebagai tamu, catatan dihapus begitu lu keluar.<br><a href="/privacy.html">Privacy Policy</a></p>
+    </footer>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+const DEMO = [['bakwan 3000', 3000, 'Makanan', 'c1'], ['gojek 12rb', 12000, 'Transport', 'c2'], ['3000 lontong', 3000, 'Makanan', 'c1'], ['sabun 8rb', 8000, 'Belanja', 'c3'], ['pulsa 10rb', 10000, 'Tagihan', 'c4']];
+function add([text, amount, cat, color]) {
+    $('chat').insertAdjacentHTML('beforeend', `<div class="bub me">${text}</div><div class="bub it"><i class="dot" style="background:var(--${color})"></i>${cat} <b>${amount.toLocaleString('id-ID')}</b></div>`);
+    while ($('chat').children.length > 6) $('chat').firstChild.remove();
+}
+const wait = ms => new Promise(ok => setTimeout(ok, ms));
+async function play() {
+    add(DEMO.at(-1)); // jangan mulai dari kosong
+    for (;;) for (const d of DEMO) {
+        await wait(900);
+        for (const ch of d[0]) { $('typed').textContent += ch; await wait(75); }
+        await wait(350);
+        $('send').classList.add('tap');
+        await wait(140);
+        $('send').classList.remove('tap');
+        $('typed').textContent = '';
+        add(d);
+        await wait(500);
+    }
+}
+if (matchMedia('(prefers-reduced-motion: reduce)').matches) DEMO.slice(0, 2).forEach(add); else play();
 
-        <div style="margin-top: 3rem;">
-            <a href="/privacy.html" style="color: var(--text-muted); text-decoration: underline; font-size: 0.85rem; font-weight: 500;">Privacy Policy</a>
-        </div>
-    </div>
+const MOON = '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>', SUN = '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.900 4.900l1.400 1.400M17.700 17.700l1.400 1.400M2 12h2M20 12h2M6.300 17.700l-1.400 1.400M19.100 4.900l-1.400 1.400"/>';
+const drawTheme = () => $('theme').innerHTML = `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${document.body.classList.contains('dark') ? SUN : MOON}</svg>`;
+$('theme').onclick = () => { document.body.classList.toggle('dark'); drawTheme(); try { localStorage.setItem('theme', document.body.classList.contains('dark') ? 'dark' : 'light'); } catch {} };
+drawTheme();
 
-    <script>
-        // CONFIG FIREBASE
-        const firebaseConfig = {
-            apiKey: "AIzaSyCfEM_BCzUpBHtzx2LPvGDXiZ44g-NTyLY",
-            authDomain: "wallet.randomhub.online",
-            projectId: "wallet-4da85",
-            storageBucket: "wallet-4da85.firebasestorage.app",
-            messagingSenderId: "824717163561",
-            appId: "1:824717163561:web:f6ea7c049a4d5a5c677038",
-            measurementId: "G-N8GZPJ1RVM"
-        };
-        
-        firebase.initializeApp(firebaseConfig);
-
-        // --- UI & TEMA ---
-        const moonIcon = `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/><path d="M19 3v4"/><path d="M21 5h-4"/></svg>`;
-        const sunIcon = `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>`;
-
-        const themeToggleBtn = document.getElementById('theme-toggle');
-        const currentTheme = localStorage.getItem('theme');
-
-        themeToggleBtn.innerHTML = moonIcon;
-        if (currentTheme === 'dark') {
-            document.body.classList.add('dark-mode');
-            themeToggleBtn.innerHTML = sunIcon;
-        }
-
-        themeToggleBtn.addEventListener('click', () => {
-            document.body.classList.toggle('dark-mode');
-            const isDark = document.body.classList.contains('dark-mode');
-            localStorage.setItem('theme', isDark ? 'dark' : 'light');
-            themeToggleBtn.innerHTML = isDark ? sunIcon : moonIcon;
-        });
-
-        // --- ANIMASI TEKS ---
-        const words = ["effortlessly.", "securely.", "smartly.", "easily."];
-        let wordIndex = 0;
-        const changingWord = document.getElementById('changing-word');
-        setInterval(() => {
-            changingWord.style.opacity = 0;
-            changingWord.style.transform = "translateY(10px)";
-            setTimeout(() => {
-                wordIndex = (wordIndex + 1) % words.length;
-                changingWord.innerText = words[wordIndex];
-                changingWord.style.opacity = 1;
-                changingWord.style.transform = "translateY(0)";
-            }, 400); 
-        }, 3000);
-
-        // --- SISTEM LOGIN ---
-        let isLoginAction = false; 
-
-        firebase.auth().onAuthStateChanged(user => {
-            if (user && !isLoginAction) window.location.href = '/';
-        });
-
-        document.getElementById('google-login-btn').addEventListener('click', () => {
-            isLoginAction = true; 
-            const provider = new firebase.auth.GoogleAuthProvider();
-            firebase.auth().signInWithPopup(provider).then(() => {
-                window.location.href = '/'; 
-            }).catch(error => {
-                isLoginAction = false; 
-                alert(error.message);
-            });
-        });
-
-        document.getElementById('guest-login-btn').addEventListener('click', () => {
-            isLoginAction = true; 
-            firebase.auth().signInAnonymously().then(result => {
-                const animals = ["Capybara", "Otter", "Panda", "Koala", "Hamster", "Fox", "Sloth", "Badger"];
-                const attributes = ["Strategic", "Dynamic", "Chill", "Clever", "Swift", "Silent"];
-                
-                const customNickname = `${attributes[Math.floor(Math.random() * attributes.length)]} ${animals[Math.floor(Math.random() * animals.length)]}`;
-                
-                return result.user.updateProfile({ displayName: customNickname });
-            }).then(() => {
-                window.location.href = '/'; 
-            }).catch(error => {
-                isLoginAction = false;
-                alert(error.message);
-            });
-        });
-    </script>
+const labels = { google: 'Masuk dengan Google', guest: 'Masuk sebagai tamu' };
+let busy = false;
+auth.onAuthStateChanged(user => { if (user && !busy) location.href = '/'; });
+for (const id of ['google', 'guest']) $(id).onclick = async () => {
+    $('error').hidden = true;
+    busy = $('google').disabled = $('guest').disabled = true;
+    $(id).querySelector('.label').textContent = 'Sebentar…';
+    try {
+        await (id === 'google' ? auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()) : auth.signInAnonymously());
+        location.href = '/';
+    } catch (e) {
+        if (!/popup-closed|cancelled-popup|user-cancelled/.test(e.code || '')) { console.error(e); $('error').hidden = false; } // ditutup sendiri bukan kegagalan
+        busy = $('google').disabled = $('guest').disabled = false;
+        $(id).querySelector('.label').textContent = labels[id];
+    }
+};
+</script>
 </body>
 </html>

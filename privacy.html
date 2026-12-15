@@ -1,64 +1,69 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Privacy Policy - Wallet</title>
-    <link rel="icon" type="image/png" href="img/logo.png">
-    <style>
-        body {
-            font-family: 'Inter', system-ui, sans-serif;
-            background-color: #fafafa;
-            color: #09090b;
-            line-height: 1.6;
-            padding: 40px 20px;
-            max-width: 800px;
-            margin: 0 auto;
-        }
-        h1 { font-size: 2rem; margin-bottom: 10px; }
-        h2 { font-size: 1.2rem; margin-top: 30px; border-bottom: 1px solid #e4e4e7; padding-bottom: 10px; }
-        p, li { font-size: 0.95rem; color: #71717a; }
-        a { color: #000; text-decoration: underline; }
-        .email-link {
-            color: #3b82f6;
-            text-decoration: none;
-            font-weight: 500;
-        }
-        .email-link:hover {
-            text-decoration: underline;
-        }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Privacy Policy - Wallet</title>
+<link rel="icon" type="image/png" href="/img/logo.png">
+<style>
+:root { --bg: #fff; --soft: #f4f4f5; --text: #18181b; --muted: #5f5f68; --line: #e4e4e7; --link: #1d5fb8; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.65 Inter, system-ui, -apple-system, sans-serif; }
+.page { max-width: 720px; margin: 0 auto; padding: 0 20px 64px; }
+header { display: flex; justify-content: space-between; align-items: center; min-height: 64px; border-bottom: 1px solid var(--line); }
+header a { display: inline-flex; align-items: center; min-height: 44px; color: var(--text); font-weight: 600; text-decoration: none; }
+.lang button { min-height: 44px; padding: 0 10px; border: 0; background: none; color: var(--muted); font: inherit; font-size: 14px; cursor: pointer; }
+.lang button[aria-pressed="true"] { color: var(--text); font-weight: 600; text-decoration: underline; text-underline-offset: 5px; }
+:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+h1 { margin: 40px 0 4px; font-size: 32px; line-height: 1.2; letter-spacing: -.02em; }
+.date { margin: 0; color: var(--muted); font-size: 14px; }
+h2 { margin: 36px 0 8px; font-size: 19px; line-height: 1.35; }
+h3 { margin: 20px 0 4px; font-size: 16px; }
+p { margin: 0 0 12px; }
+ul { margin: 0 0 12px; padding-left: 22px; } li { margin-bottom: 6px; }
+a { color: var(--link); text-underline-offset: 2px; overflow-wrap: anywhere; }
+</style>
 </head>
 <body>
-
-    <h1>Privacy Policy</h1>
-    <p>Last updated: May 2026</p>
-
-    <h2>1. Introduction</h2>
-    <p>Welcome to Wallet ("we," "our," or "us"). We are committed to protecting your personal information and your right to privacy. This policy explains how we collect, use, and safeguard your information when you use our web application at wallet.randomhub.online.</p>
-
-    <h2>2. Information We Collect</h2>
-    <p>We collect information that you voluntarily provide to us when you register on the application. The personal information that we collect depends on the context of your interactions with us and the app. This includes:</p>
-    <ul>
-        <li><strong>Google Account Information:</strong> When you log in using Google, we receive your basic profile information (such as your name and email address) necessary for authentication.</li>
-        <li><strong>Transaction Data:</strong> Any expense or income data you input into the application is securely stored in our database (Firebase Firestore) tied to your specific account.</li>
-    </ul>
-
-    <h2>3. How We Use Your Information</h2>
-    <p>We use personal information collected via our application for the following business purposes:</p>
-    <ul>
-        <li>To facilitate account creation and logon process securely using Google OAuth.</li>
-        <li>To provide and manage the core features of the application (tracking finances).</li>
-    </ul>
-
-    <h2>4. Sharing of Your Information</h2>
-    <p>We do not share, sell, rent, or trade any of your information with third parties for their promotional purposes. Your data is stored securely using Google's Firebase infrastructure.</p>
-
-    <h2>5. Contact Us</h2>
-    <p>If you have questions or comments about this notice, you may email us at <a href="mailto:randomhub.dev@gmail.com" class="email-link">randomhub.dev@gmail.com</a>.</p>
-
-    <br><br>
-    <a href="/">&larr; Back to Dashboard</a>
-
+<div class="page">
+<header><a href="/">Wallet</a><div class="lang" role="group" aria-label="Language"><button data-l="en" aria-pressed="true">English</button><button data-l="id" aria-pressed="false">Indonesia</button></div></header>
+<main>
+<article lang="en" id="en">
+<h1>Privacy Policy</h1>
+<p class="date">Effective date: December 16, 2026</p>
+<section><h2>1. Introduction</h2><p>This Privacy Policy explains how Wallet ("Wallet", "we", "us") accesses, uses, stores, shares, and deletes information when you use the Wallet web application at <a href="https://wallet.randomhub.online">wallet.randomhub.online</a> (the "Service"). Wallet is a personal finance application that lets you record income, expenses, account balances, and debts.</p><p>By using the Service, you acknowledge the practices described in this policy.</p></section>
+<section><h2>2. Information We Collect</h2><h3>Google user data</h3><p>When you choose to sign in with Google, we receive the following basic profile information from your Google Account:</p><ul><li>your name;</li><li>your email address;</li><li>your profile picture URL; and</li><li>a unique account identifier.</li></ul><p>We do not request access to your Gmail, Google Drive, Google Calendar, contacts, or any other Google service, and we never receive your Google password.</p><h3>Information you provide</h3><ul><li>Financial records you enter, including descriptions, amounts, dates, categories, and payment methods.</li><li>Wallet names and balances, and paylater balances.</li><li>Debts you record, including the names of other people that you choose to enter.</li></ul><h3>Images</h3><p>If you select a photo of a receipt or a screenshot of a balance, the image is processed on your own device to read its text. The image is not uploaded to or stored on our servers. Only the details that you confirm are saved.</p><h3>Technical information</h3><p>Our service providers may automatically process technical information, such as your IP address and browser type, in order to deliver and secure the Service. Display preferences, such as the selected theme, are stored in your browser.</p></section>
+<section><h2>3. How We Use Information</h2><p>We use Google user data only to:</p><ul><li>authenticate you and keep you signed in;</li><li>associate your records with your account; and</li><li>display your name within the Service and respond to your requests.</li></ul><p>We use the information you provide only to operate the features of the Service, such as calculating balances, displaying charts, and generating exports at your request.</p><p>We do not use Google user data or your financial records for advertising, for profiling unrelated to the Service, or to develop or train artificial intelligence or machine learning models.</p></section>
+<section><h2>4. How We Share Information</h2><p>We do not sell, rent, or trade Google user data or any other personal information. We disclose information only in the following circumstances:</p><ul><li><strong>Service providers.</strong> Authentication, database, and hosting services are provided by Google Firebase, which processes data on our behalf. See <a href="https://firebase.google.com/support/privacy">Privacy and Security in Firebase</a> and the <a href="https://policies.google.com/privacy">Google Privacy Policy</a>.</li><li><strong>Content delivery.</strong> Some software components are delivered by third-party content delivery networks, such as jsDelivr, which may receive your IP address. They do not receive your Google user data or financial records.</li><li><strong>Legal requirements.</strong> We may disclose information where required by applicable law or a valid legal request.</li></ul></section>
+<section><h2>5. Data Storage and Protection</h2><p>Your account information and records are stored using Google Firebase. Data is encrypted in transit using HTTPS and encrypted at rest by Google Firebase. The data may be stored or processed on servers located outside your country of residence.</p><p>Access by the operator of the Service is limited to what is necessary to maintain the Service, provide support, or comply with the law. No method of transmission or storage is completely secure, and we cannot guarantee absolute security.</p></section>
+<section><h2>6. Data Retention and Deletion</h2><p>We retain your account information and records for as long as your account exists. You may:</p><ul><li>delete individual records at any time within the Service;</li><li>delete your account and all associated data at any time from the account menu within the Service, or request deletion by writing to <a href="mailto:randomhub.dev@gmail.com">randomhub.dev@gmail.com</a> from the email address linked to your account. We will complete verified requests within 30 days; and</li><li>revoke the access of Wallet to your Google Account at any time at <a href="https://myaccount.google.com/connections">myaccount.google.com/connections</a>. Revoking access does not by itself delete data already stored by the Service.</li></ul><p>If you use the Service as a guest, your records are deleted when you sign out from the account menu and cannot be recovered. Please sign in with Google if you wish to keep your records.</p></section>
+<section><h2>7. Your Rights</h2><p>Subject to applicable law, you may request access to, correction of, or deletion of your personal information, or withdraw your consent to its processing, by contacting us at <a href="mailto:randomhub.dev@gmail.com">randomhub.dev@gmail.com</a>.</p></section>
+<section><h2>8. Changes to This Policy</h2><p>We may update this Privacy Policy from time to time. The latest version will always be available on this page with a revised effective date. If we change the way we use Google user data, we will notify you and, where required, request your consent before the change takes effect.</p></section>
+<section><h2>9. Contact</h2><p>Questions about this Privacy Policy or our data practices may be sent to <a href="mailto:randomhub.dev@gmail.com">randomhub.dev@gmail.com</a>.</p></section>
+</article>
+<article lang="id" id="id" hidden>
+<h1>Kebijakan Privasi</h1>
+<p class="date">Tanggal berlaku: 16 Desember 2026</p>
+<section><h2>1. Pendahuluan</h2><p>Kebijakan Privasi ini menjelaskan cara Wallet ("Wallet", "kami") mengakses, menggunakan, menyimpan, membagikan, dan menghapus informasi saat Anda menggunakan aplikasi web Wallet di <a href="https://wallet.randomhub.online">wallet.randomhub.online</a> ("Layanan"). Wallet adalah aplikasi keuangan pribadi untuk mencatat pemasukan, pengeluaran, saldo, dan utang.</p><p>Dengan menggunakan Layanan, Anda mengetahui praktik yang dijelaskan dalam kebijakan ini.</p></section>
+<section><h2>2. Informasi yang Kami Kumpulkan</h2><h3>Data pengguna Google</h3><p>Saat Anda memilih masuk dengan Google, kami menerima informasi profil dasar berikut dari Akun Google Anda:</p><ul><li>nama Anda;</li><li>alamat email Anda;</li><li>URL foto profil Anda; dan</li><li>pengenal unik akun.</li></ul><p>Kami tidak meminta akses ke Gmail, Google Drive, Google Kalender, kontak, atau layanan Google lainnya, dan kami tidak pernah menerima kata sandi Google Anda.</p><h3>Informasi yang Anda berikan</h3><ul><li>Catatan keuangan yang Anda masukkan, termasuk keterangan, jumlah, tanggal, kategori, dan metode pembayaran.</li><li>Nama dan saldo dompet, serta saldo paylater.</li><li>Utang yang Anda catat, termasuk nama orang lain yang Anda masukkan.</li></ul><h3>Gambar</h3><p>Jika Anda memilih foto struk atau tangkapan layar saldo, gambar diproses di perangkat Anda sendiri untuk membaca teksnya. Gambar tidak diunggah ke atau disimpan di server kami. Hanya rincian yang Anda konfirmasi yang disimpan.</p><h3>Informasi teknis</h3><p>Penyedia layanan kami dapat secara otomatis memproses informasi teknis, seperti alamat IP dan jenis browser, untuk menyediakan dan mengamankan Layanan. Preferensi tampilan, seperti tema yang dipilih, disimpan di browser Anda.</p></section>
+<section><h2>3. Cara Kami Menggunakan Informasi</h2><p>Kami menggunakan data pengguna Google hanya untuk:</p><ul><li>mengautentikasi Anda dan menjaga Anda tetap masuk;</li><li>menghubungkan catatan dengan akun Anda; dan</li><li>menampilkan nama Anda di dalam Layanan serta menanggapi permintaan Anda.</li></ul><p>Kami menggunakan informasi yang Anda berikan hanya untuk menjalankan fitur Layanan, seperti menghitung saldo, menampilkan grafik, dan membuat berkas ekspor atas permintaan Anda.</p><p>Kami tidak menggunakan data pengguna Google maupun catatan keuangan Anda untuk iklan, untuk pembuatan profil yang tidak terkait dengan Layanan, atau untuk mengembangkan maupun melatih model kecerdasan buatan atau pembelajaran mesin.</p></section>
+<section><h2>4. Cara Kami Membagikan Informasi</h2><p>Kami tidak menjual, menyewakan, atau memperdagangkan data pengguna Google maupun informasi pribadi lainnya. Kami mengungkapkan informasi hanya dalam keadaan berikut:</p><ul><li><strong>Penyedia layanan.</strong> Layanan autentikasi, basis data, dan hosting disediakan oleh Google Firebase, yang memproses data atas nama kami. Lihat <a href="https://firebase.google.com/support/privacy">Privasi dan Keamanan di Firebase</a> dan <a href="https://policies.google.com/privacy">Kebijakan Privasi Google</a>.</li><li><strong>Pengiriman konten.</strong> Sebagian komponen perangkat lunak dikirim melalui jaringan pengiriman konten pihak ketiga, seperti jsDelivr, yang dapat menerima alamat IP Anda. Pihak tersebut tidak menerima data pengguna Google atau catatan keuangan Anda.</li><li><strong>Kewajiban hukum.</strong> Kami dapat mengungkapkan informasi apabila diwajibkan oleh hukum yang berlaku atau permintaan hukum yang sah.</li></ul></section>
+<section><h2>5. Penyimpanan dan Pelindungan Data</h2><p>Informasi akun dan catatan Anda disimpan menggunakan Google Firebase. Data dienkripsi saat dikirim melalui HTTPS dan dienkripsi saat disimpan oleh Google Firebase. Data dapat disimpan atau diproses di server yang berada di luar negara tempat tinggal Anda.</p><p>Akses oleh pengelola Layanan dibatasi pada hal yang diperlukan untuk memelihara Layanan, memberikan bantuan, atau mematuhi hukum. Tidak ada metode pengiriman atau penyimpanan yang sepenuhnya aman, dan kami tidak dapat menjamin keamanan mutlak.</p></section>
+<section><h2>6. Retensi dan Penghapusan Data</h2><p>Kami menyimpan informasi akun dan catatan Anda selama akun Anda ada. Anda dapat:</p><ul><li>menghapus catatan satu per satu kapan saja di dalam Layanan;</li><li>menghapus akun beserta seluruh data terkait kapan saja melalui menu akun di dalam Layanan, atau meminta penghapusan dengan menulis ke <a href="mailto:randomhub.dev@gmail.com">randomhub.dev@gmail.com</a> dari alamat email yang terhubung dengan akun Anda. Kami akan menyelesaikan permintaan yang terverifikasi dalam 30 hari; dan</li><li>mencabut akses Wallet ke Akun Google Anda kapan saja di <a href="https://myaccount.google.com/connections">myaccount.google.com/connections</a>. Pencabutan akses tidak dengan sendirinya menghapus data yang telah disimpan oleh Layanan.</li></ul><p>Jika Anda menggunakan Layanan sebagai tamu, catatan Anda dihapus saat Anda keluar melalui menu akun dan tidak dapat dipulihkan. Silakan masuk dengan Google jika Anda ingin menyimpan catatan Anda.</p></section>
+<section><h2>7. Hak Anda</h2><p>Sesuai dengan hukum yang berlaku, Anda dapat meminta akses, perbaikan, atau penghapusan informasi pribadi Anda, atau menarik persetujuan atas pemrosesannya, dengan menghubungi kami di <a href="mailto:randomhub.dev@gmail.com">randomhub.dev@gmail.com</a>.</p></section>
+<section><h2>8. Perubahan Kebijakan</h2><p>Kami dapat memperbarui Kebijakan Privasi ini dari waktu ke waktu. Versi terbaru akan selalu tersedia di halaman ini beserta tanggal berlakunya. Jika kami mengubah cara penggunaan data pengguna Google, kami akan memberi tahu Anda dan, apabila diwajibkan, meminta persetujuan Anda sebelum perubahan berlaku.</p></section>
+<section><h2>9. Kontak</h2><p>Pertanyaan mengenai Kebijakan Privasi ini atau praktik data kami dapat dikirim ke <a href="mailto:randomhub.dev@gmail.com">randomhub.dev@gmail.com</a>.</p></section>
+</article>
+</main>
+</div>
+<script>
+document.querySelectorAll('[data-l]').forEach(b => b.onclick = () => {
+    const l = b.dataset.l;
+    document.documentElement.lang = l;
+    document.title = (l === 'en' ? 'Privacy Policy' : 'Kebijakan Privasi') + ' - Wallet';
+    ['en', 'id'].forEach(x => document.getElementById(x).hidden = x !== l);
+    document.querySelectorAll('[data-l]').forEach(o => o.setAttribute('aria-pressed', o === b));
+});
+</script>
 </body>
 </html>
