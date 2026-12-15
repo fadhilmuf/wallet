@@ -121,6 +121,7 @@ function parse(raw) {
     if (day) p.day = day;
     return p;
 }
+const MOVING = /^(pindah|pindahin|mindahin|dipindah|dipindahin|geser|oper|transfer|tf|topup|isi|isiin|ngisi|setor|nabung|kirim|ngirim|tarik|narik|ambil)$/;
 function parseWords(text) {
     const tokens = tokenize(text);
     let best = -1, amount = 0;
@@ -143,12 +144,14 @@ function parseWords(text) {
     // Pindah saldo: hanya kalau sisanya cuma nama wallet, supaya "transfer 50rb ke budi" tetap jadi pengeluaran.
     const low = rest.map(t => t.toLowerCase());
     const found = low.map((t, i) => Object.hasOwn(ALIAS, t) ? { w: ALIAS[t], prev: low[i - 1] } : null).filter(Boolean);
-    const move = !paylater && low.some(t => /^(pindah|pindahin|transfer|tf|topup|tarik)$/.test(t)) && found.length > 0
-        && low.every(t => Object.hasOwn(ALIAS, t) || /^(pindah|pindahin|transfer|tf|topup|tarik|saldo|ke|dari)$/.test(t));
+    const pull = low.some(t => /^(tarik|narik|ambil)$/.test(t)), between = found.length > 1 && low.includes('ke');
+    const move = !paylater && found.length > 0 && (between || low.some(t => MOVING.test(t)))
+        && low.every(t => Object.hasOwn(ALIAS, t) || MOVING.test(t) || /^(saldo|uang|duit|uangnya|duitnya|itu|atm|ke|dari)$/.test(t) || between && /^masukin$/.test(t));
     if (move) {
         const src = found.find(f => f.prev === 'dari'), dst = found.find(f => f.prev === 'ke');
         let from, to;
-        if (found.length === 1) { from = src ? src.w : active; to = src ? active : found[0].w; }
+        if (pull && !dst) { to = 'Cash'; from = (src || found.find(f => f.w !== 'Cash') || found[0]).w; } // tarik tunai
+        else if (found.length === 1) { from = src ? src.w : active; to = src ? active : found[0].w; }
         else { to = (dst || found.find(f => f !== src && (src || f !== found[0]))).w; from = (src || found.find(f => f.w !== to) || found[0]).w; }
         return { amount: all ? Math.max(balance(from), 0) : amount, all, cat: MOVE, from, to, name: from + ' ke ' + to };
     }
@@ -470,7 +473,7 @@ function render() {
     }));
 
     $('legend').replaceChildren();
-    for (const cat of [PAY, MOVE].filter(sumOf)) {
+    for (const cat of [PAY].filter(sumOf)) { // pindah saldo cuma ada di daftar revisi
         const b = sym(cat + ' ' + rpm(sumOf(cat)));
         b.classList.add('key');
         b.classList.add('wide');
@@ -536,7 +539,60 @@ function saved(...list) {
             $('reply').append(flip);
         }
         offerDiff(item);
+        if (unplaced.has(item.id) && item.cat === 'Pemasukan') {
+            const others = Object.keys(WALLETS).filter(w => w !== item.wallet);
+            for (const w of (others.length ? others : ['BCA', 'GoPay']).slice(0, 4)) {
+                const b = sym('Masuk ke ' + w, icon('right'), source(w));
+                b.onclick = () => { const born = Object.hasOwn(WALLETS, w) ? null : bornWallet(w); unplaced.delete(item.id); applyChange([item], { wallet: w }); undoBorn(born); };
+                $('reply').append(b);
+            }
+        }
     }
+}
+
+// --- biaya admin. Pindah saldo bukan pengeluaran, cuma adminnya.
+let adminFor = null; // pindah saldo yang adminnya sedang ditanya
+const NO_ADMIN = /\b(?:tanpa|gratis|bebas|ga|gak|nggak|ngga|tidak|no)\s+(?:(?:ada|kena|pake|pakai)\s+)?(?:biaya\s+)?admin(?:nya)?\b/i;
+const ADMIN = /(?:[,+]\s*|\b(?:plus|sama|dan|kena|ada|pake|pakai|potong|kepotong)\s+)*\b(?:biaya\s+)?admin(?:nya)?(?:\s+(?:rp\.?\s*)?(\d[\d.,]*\s*(?:rb|ribu|k)?)\b)?/i;
+function addAdmin(move, amount) {
+    const fee = { id: nextId++, name: 'admin ' + move.to, amount, cat: 'Tagihan', wallet: move.from, day: move.day };
+    items.push(fee);
+    adminFor = null;
+    render();
+    saved(fee);
+}
+function askAdmin(move) {
+    adminFor = move;
+    $('reply').append(say('Ada biaya admin? Berapa? Kalau nggak ada, abaikan aja.', bold('Admin berapa?')));
+    for (const n of [0, 2500, 6500]) {
+        const b = sym(n ? 'Admin ' + rp(n) : 'Nggak ada admin', el('small', '', n ? n.toLocaleString('id-ID') : 'Nggak ada'));
+        b.onclick = () => { if (n) return addAdmin(move, n); adminFor = null; saved(move); };
+        $('reply').append(b);
+    }
+}
+function adminAnswer(text) {
+    const move = adminFor, t = text.toLowerCase().trim();
+    adminFor = null;
+    if (!move || !items.includes(move)) return false;
+    if (/^(0|nggak|ngga|enggak|gak|ga|tidak|no|gratis|nggak ada|ngga ada|gak ada|ga ada|gaada|tidak ada)$/.test(t) || NO_ADMIN.test(t)) { $('msg').value = ''; saved(move); return true; }
+    const words = tokenize(normalize(t)).filter(w => !FILLER.test(w) && !/^(admin|adminnya|biaya|kena|ada)$/.test(w)), n = words.length === 1 ? toAmount(words[0]) : null;
+    if (!n) return false;
+    $('msg').value = '';
+    addAdmin(move, n);
+    return true;
+}
+// Semua pindah saldo lewat sini: "pindah 100rb bca ke gopay admin 2500"
+function moveCommand(text) {
+    const free = NO_ADMIN.test(text), fee = !free && text.match(ADMIN), clean = text.replace(free ? NO_ADMIN : ADMIN, ' ').replace(/\s+/g, ' ').trim();
+    const parts = splitItems(clean), p = parts?.length === 1 ? parse(parts[0]) : null;
+    if (!p || p.cat !== MOVE || !p.amount || p.badDate || p.from === p.to) return false;
+    const amount = fee && fee[1] ? toAmount(fee[1].replace(/\s+/g, '')) : 0;
+    record([p]);
+    const move = items.at(-1);
+    if (!amount) { if (!free) askAdmin(move); return true; }
+    addAdmin(move, amount);
+    saved(move, items.at(-1));
+    return true;
 }
 
 // Pertanyaan yang belum dijawab. Tidak ada yang disimpan sampai semua jawabannya lengkap.
@@ -614,6 +670,7 @@ function setCat(item, cat) {
     if (cat === 'Pemasukan') { item.paylater = false; item.wallet ??= active; }
 }
 
+const unplaced = new Set(); // pemasukan yang walletnya tidak disebut
 const guessed = new Set(); // id catatan yang arah uangnya cuma tebakan
 function record(list) {
     if (list.some(p => p.needsService)) {
@@ -636,6 +693,7 @@ function record(list) {
         const guess = data.cat ? { cat: data.cat, sure: true } : categorize(data.name);
         setCat(item, item.paylater && guess.cat === 'Pemasukan' ? 'Lainnya' : guess.cat);
         if (!guess.sure && !item.paylater) guessed.add(item.id);
+        if (item.cat === 'Pemasukan' && !named && !item.src) unplaced.add(item.id);
         return item;
     });
     items.push(...made);
@@ -646,7 +704,6 @@ function record(list) {
 
 // --- tambah wallet
 const IDEAS = ['BCA', 'GoPay', 'Dana', 'OVO', 'ShopeePay', 'Mandiri', 'BRI', 'BNI', 'SeaBank', 'Jago'];
-let afterWallet = null; // catatan yang menunggu wallet ini dibuat
 function walletProblem(name) {
     const a = aliasOf(name);
     if (!/[a-z]/i.test(name)) return 'Namanya harus ada hurufnya';
@@ -693,21 +750,24 @@ function walletCommand(text) {
     const name = tokens.filter((t, i) => i !== at.at(-1) && !/^(saldo|saldonya|isi|isinya|baru)$/i.test(t)).join(' ').slice(0, 20);
     const title = IDEAS.find(n => aliasOf(n) === aliasOf(name)) || name.replace(/^[a-z]/, c => c.toUpperCase());
     $('msg').value = '';
-    afterWallet = null;
     if (title && amount && !walletProblem(title)) addWallet(title, amount); else openWallet(title, amount);
     return true;
 }
-// "kopi 20rb pake dana" padahal Dana belum ada: tawarkan, jangan diam-diam potong Cash.
-function missingWallet(text) {
-    const none = IDEAS.filter(n => !walletProblem(n)), clear = none.filter(n => !/^(Dana|Jago|Mandiri)$/.test(n)), t = normalize(text); // "dana" dan "jago" juga kata biasa
-    const m = t.match(new RegExp(`\\b(?:pakai|pake|pakek|pk|via|lewat|dari|ke)\\s+(${none.join('|') || '(?!)'})\\b`, 'i')) || t.match(new RegExp(`\\b(${clear.join('|') || '(?!)'})\\b`, 'i'));
-    if (!m) return false;
+// "itu masuk ke bca" padahal BCA belum ada: langsung dibuat, isinya 0. Uangnya dari catatan itu sendiri, jadi tidak dobel.
+function bornWallet(text) {
+    const none = IDEAS.filter(n => !walletProblem(n)), vague = /^(Dana|Jago|Mandiri)$/, t = normalize(text); // "dana" dan "jago" juga kata biasa
+    const find = (list, rx) => list.length ? t.match(new RegExp(rx.replace('#', list.join('|')), 'i')) : null;
+    const m = find(none.filter(n => vague.test(n)), '\\b(?:pakai|pake|pakek|pk|via|lewat|dari|ke)\\s+(#)(?=\\s*$|\\s+[\\d,]|\\s+(?:ke|dari)\\b)') || find(none.filter(n => !vague.test(n)), '\\b(#)\\b');
+    if (!m) return null;
     const name = IDEAS.find(n => n.toLowerCase() === m[1].toLowerCase());
-    const b = sym('Tambah wallet ' + name, icon('plus'), el('small', '', name));
-    b.onclick = () => { afterWallet = text; openWallet(name); };
-    $('reply').replaceChildren(say(`Wallet ${name} belum ada, jadi belum dicatat`, icon('alert'), icon('wallet'), bold(name + ' belum ada')), b);
-    $('msg').select();
-    return true;
+    WALLETS[name] = 0; ALIAS[aliasOf(name)] = name;
+    return name;
+}
+function dropWallet(name) {
+    if (!Object.hasOwn(WALLETS, name) || WALLETS[name] || every().some(i => [i.wallet, i.from, i.to].includes(name))) return;
+    delete WALLETS[name]; delete ALIAS[aliasOf(name)]; opened.delete(name);
+    if (active === name) active = 'Cash';
+    render();
 }
 
 function askCashless(next) {
@@ -724,10 +784,28 @@ function askCashless(next) {
 
 // --- koreksi lewat chat: "eh tadi bayarnya pake bca", "harusnya 5000", "bukan cash tapi gopay"
 const STRONG = /^(salah|maksudnya|maksud|harusnya|seharusnya|ternyata|bukan|ganti|harganya|jumlahnya|totalnya|bayarnya|bayarnye|pakenya|pakainya|ralat|koreksi)$/;
-const WEAK = /^(eh|eits|oh|tadi|td|itu|tuh|yang|yg|tapi|tp|jadi|jadinya|bayar|dibayar|uangnya|duitnya|masuk|masukin|kategori|kategorinya|lupa|nya)$/;
+const WEAK = /^(eh|eits|oh|tadi|td|itu|tuh|yang|yg|tapi|tp|jadi|jadinya|bayar|dibayar|uangnya|duitnya|masuk|masukin|kategori|kategorinya|lupa|nya|uang|duit|masuknya|taruh|taro|ditaruh|pindah|pindahin|dipindah|dipindahin|mindahin)$/;
+const SHIFT = /^(pindah|pindahin|dipindah|dipindahin|mindahin)$/, PUT = /^(masuk|masukin|masuknya|taruh|taro|ditaruh|pindah|pindahin|dipindah|dipindahin|mindahin)$/;
+// Setelah halaman dimuat ulang, "yang tadi" berarti catatan terbaru hari ini.
+function recent() {
+    const last = lastMade.filter(i => items.includes(i)), newest = items.at(-1);
+    return last.length ? last : newest && newest.day === TODAY ? [newest] : [];
+}
+// Habis "gaji 6jt" lalu "masuk ke bca 6jt" atau "bca 6jt": uang yang sama, bukan pemasukan kedua.
+function sameIncome(text) {
+    const last = recent(), i = last[0], words = tokenize(normalize(text).toLowerCase()), at = amountIdx(words);
+    if (last.length !== 1 || i.cat !== 'Pemasukan' || /^uang awal /.test(i.name) || at.length !== 1 || toAmount(words[at[0]]) !== i.amount) return false;
+    const named = words.filter(w => Object.hasOwn(ALIAS, w)), names = i.name.toLowerCase().split(' ');
+    if (named.length !== 1 || ALIAS[named[0]] === i.wallet) return false;
+    if (!words.every((w, k) => k === at[0] || w === named[0] || FILLER.test(w) || PREP.test(w) || WEAK.test(w) && !SHIFT.test(w) || names.includes(w.replace(/nya$/, '')))) return false;
+    $('msg').value = '';
+    applyChange([i], { wallet: ALIAS[named[0]] });
+    return true;
+}
 function correction(text) {
-    const last = lastMade.filter(i => items.includes(i));
+    const last = recent();
     if (!last.length) return false;
+    const inc = last.length === 1 && last[0].cat === 'Pemasukan';
     const dated = takeDate(normalize(text)), words = tokenize(dated.text.toLowerCase());
     const raw = text.toLowerCase().split(/[\s,.]+/), strong = raw.some(w => STRONG.test(w)), cue = strong || raw.some(w => /^(eh|eits|tadi|td)$/.test(w));
     const at = amountIdx(words), change = {}, left = [];
@@ -744,8 +822,10 @@ function correction(text) {
     const cashless = text.search(CASHLESS) >= 0 && !change.wallet && !change.service;
     if (!Object.keys(change).length && !cashless && !dated.badDate) return false;
     if (at.length > 1) return false;
+    const onlyPlace = raw.some(w => PUT.test(w)) && change.wallet && Object.keys(change).length === 1; // "gajinya masukin ke bca"
+    if (raw.some(w => SHIFT.test(w)) && (change.amount || !left.length && !inc || words.filter(w => Object.hasOwn(ALIAS, w)).length > 1)) return false; // ini pindah saldo
     // Tanpa kata koreksi, hanya "pake bca" saja yang dianggap koreksi. "eh tadi beli bakso 5000" tetap catatan baru.
-    if (!cue && (change.amount || change.cat || change.day || dated.badDate || left.length)) return false;
+    if (!cue && !onlyPlace && (change.amount || change.cat || change.day || dated.badDate || left.length)) return false;
     let target = last;
     if (left.length) {
         if (change.amount && !strong) return false;
@@ -1017,7 +1097,7 @@ function incomeThenPay(text) {
 }
 function handle(text) {
     if (incomeThenPay(text)) return;
-    if (missingWallet(text)) return;
+    if (moveCommand(text)) return;
     const parts = splitItems(text);
     const list = parts?.map(parse);
     const askAmount = () => {
@@ -1081,13 +1161,27 @@ $('chat').onsubmit = e => {
         if (lastUndo?.isConnected) { lastUndo.click(); tell('Yang tadi dibatalkan', icon('undo'), bold('dibatalkan')); }
         return;
     }
+    if (adminAnswer(text)) return;
     const named = needName;
     needName = null;
     const answer = pending && !named && shortAnswer(text);
     if (answer) return pending(answer);
     const waiting = pending;
     pending = null;
-    if (exportCommand(text) || walletCommand(text) || balanceCommand(text)) return;
+    if (exportCommand(text) || walletCommand(text)) return;
+    const born = [], undoBefore = lastUndo;
+    for (let w; (w = bornWallet(text));) born.push(w);
+    run(text, named, waiting);
+    if (lastUndo !== undoBefore) born.forEach(undoBorn); else if (!pending) born.forEach(dropWallet);
+};
+function undoBorn(name) {
+    if (!name) return;
+    const undo = lastUndo.onclick;
+    lastUndo.onclick = () => { undo(); dropWallet(name); };
+}
+function run(text, named, waiting) {
+    if (!waiting && !named && sameIncome(text)) return;
+    if (balanceCommand(text)) return;
     if (!named && explainDiff(text)) return;
     if (!waiting && !named && correction(text)) return;
     const p = parse(text);
@@ -1102,7 +1196,7 @@ $('chat').onsubmit = e => {
     }
     handle(text);
     if (waiting && p.cat !== PAY) $('reply').append(el('span', 'tag', 'yang tadi nggak dicatat'));
-};
+}
 
 function drawRevise() {
     const q = $('r-find').value.trim().toLowerCase();
@@ -1347,7 +1441,6 @@ $('e-del').onclick = () => {
 for (const v of ['out', 'in']) $('v-' + v).onclick = () => { view = v; selected = null; render(); };
 $('export').onclick = openExport;
 $('w-cancel').onclick = () => $('w-sheet').close();
-$('w-sheet').onclose = () => { afterWallet = null; };
 $('w-name').oninput = () => $('w-name').setCustomValidity('');
 $('w-amount').oninput = () => $('w-amount').setCustomValidity('');
 $('w-form').onsubmit = e => {
@@ -1356,10 +1449,8 @@ $('w-form').onsubmit = e => {
     const wrong = walletProblem(name);
     if (wrong) { $('w-name').setCustomValidity(wrong); $('w-name').reportValidity(); return; }
     if (amount === null) { $('w-amount').setCustomValidity('Contoh: 200.000 atau 200rb'); $('w-amount').reportValidity(); return; }
-    const waiting = afterWallet;
     $('w-sheet').close();
     addWallet(name, amount);
-    if (waiting && !balanceCommand(waiting) && !correction(waiting)) handle(waiting);
 };
 $('photo').onclick = () => $('photo-file').click();
 $('photo-file').onchange = e => { openPhoto(e.target.files[0]); e.target.value = ''; };
