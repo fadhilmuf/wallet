@@ -668,15 +668,21 @@ function openWallet(name = '', amount = 0) {
     $(name ? 'w-amount' : 'w-name').focus();
 }
 function addWallet(name, amount) {
-    WALLETS[name] = amount; // saldo awal, bukan pemasukan
-    if (amount) opened.add(name);
+    WALLETS[name] = 0;
     ALIAS[aliasOf(name)] = name;
     pending = null; needName = null;
     render();
-    const undo = sym('Urungkan', icon('undo'));
-    undo.onclick = () => { delete WALLETS[name]; opened.delete(name); delete ALIAS[aliasOf(name)]; if (active === name) active = 'Cash'; $('reply').replaceChildren(); render(); $('msg').focus(); };
-    lastUndo = undo;
-    $('reply').replaceChildren(say(`Wallet ${name} ditambah, saldo ${rpm(amount)}`, icon('check'), icon('wallet'), bold(name + ' ' + money(amount)), 'ditambah'), undo);
+    const remove = () => { delete WALLETS[name]; opened.delete(name); delete ALIAS[aliasOf(name)]; if (active === name) active = 'Cash'; $('reply').replaceChildren(); render(); $('msg').focus(); };
+    if (amount) {
+        startWith(name, amount);
+        const undo = lastUndo.onclick;
+        lastUndo.onclick = () => { undo(); if (!every().some(i => [i.wallet, i.from, i.to].includes(name))) remove(); };
+    } else {
+        const undo = sym('Urungkan', icon('undo'));
+        undo.onclick = remove;
+        lastUndo = undo;
+        $('reply').replaceChildren(say(`Wallet ${name} ditambah`, icon('check'), icon('wallet'), bold(name), 'ditambah'), undo);
+    }
     if ($('parts').hidden) $('fold').click();
 }
 // "tambah wallet dana 200rb"
@@ -785,17 +791,31 @@ function applyChange(target, change) {
 }
 
 // --- cocokin saldo: selisihnya dicatat sebagai "Selisih"
+// Belum pernah ada uang masuk ke wallet ini, jadi saldo yang disebut adalah uang awal, bukan selisih.
+const firstTime = w => !opened.has(w) && !every().some(i => !i.old && (i.cat === MOVE ? i.to === w : i.wallet === w && isIn(i)));
+function startWith(wallet, amount) { // uang awal dihitung sebagai pendapatan
+    const item = { id: nextId++, name: 'uang awal ' + wallet, amount, wallet, day: TODAY, cat: 'Pemasukan' };
+    opened.add(wallet);
+    items.push(item);
+    pending = null;
+    $('msg').value = '';
+    render();
+    saved(item);
+    const undo = lastUndo.onclick;
+    lastUndo.onclick = () => { opened.delete(wallet); undo(); };
+}
 function reconcile(wallet, actual) {
     const diff = actual - balance(wallet);
     pending = null;
     $('msg').value = '';
-    if (!opened.has(wallet)) { // pertama kali: ini saldo awal, bukan selisih
-        WALLETS[wallet] += diff; opened.add(wallet);
+    if (firstTime(wallet) && diff) {
+        if (diff > 0) return startWith(wallet, diff);
+        WALLETS[wallet] += diff; opened.add(wallet); // catatan versi lama kelebihan: disesuaikan, bukan pengeluaran bulan ini
         render();
         const undo = sym('Urungkan', icon('undo'));
         undo.onclick = () => { WALLETS[wallet] -= diff; opened.delete(wallet); $('reply').replaceChildren(); render(); };
         lastUndo = undo;
-        $('reply').replaceChildren(say(`Saldo awal ${wallet} ${rpm(actual)} disimpan`, icon('check'), source(wallet), bold(money(actual)), 'saldo awal'), undo);
+        $('reply').replaceChildren(say(`Saldo ${wallet} disesuaikan jadi ${rpm(actual)}`, icon('check'), source(wallet), bold(money(actual))), undo);
         return;
     }
     if (!diff) return tell(`Saldo ${wallet} udah cocok`, icon('check'), source(wallet), bold('udah cocok'));
@@ -860,10 +880,19 @@ function offerDiff(item) {
 }
 // "saldo bca 250rb" atau "saldo bca sekarang 250.000"
 function balanceCommand(text) {
-    const w = tokenize(normalize(text).toLowerCase()).filter(t => !FILLER.test(t) && !/^(sekarang|skrg|skrng|tinggal|sisa|jadi|cuma|di|ada|isinya|asli|aslinya)$/.test(t));
-    if (w[0] !== 'saldo' && w[0] !== 'saldonya' || w.length !== 3) return false;
+    const w = tokenize(normalize(text).toLowerCase()).filter(t => !FILLER.test(t) && !/^(sekarang|skrg|skrng|tinggal|sisa|jadi|cuma|di|ada|isinya|asli|aslinya|uang|uangnya|duit|duitnya|punya|awal|awalnya|modal)$/.test(t));
+    const bare = !/^saldo(nya)?$/.test(w[0]); // "cash 500rb" saja
+    if (w.length !== (bare ? 2 : 3)) return false;
     const wallet = w.find(t => Object.hasOwn(ALIAS, t)), raw = w.find(t => /^\d/.test(t)), n = raw === '0' ? 0 : toAmount(raw || '');
-    if (!wallet || n === null) return false;
+    if (n === null) return false;
+    const idea = !wallet && IDEAS.find(x => w.includes(aliasOf(x)) && !walletProblem(x));
+    if (idea) { $('msg').value = ''; addWallet(idea, n); return true; }
+    if (!wallet) return false;
+    if (bare) {
+        if (!n || !firstTime(ALIAS[wallet])) return false;
+        startWith(ALIAS[wallet], n);
+        return true;
+    }
     reconcile(ALIAS[wallet], n);
     return true;
 }

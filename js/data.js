@@ -18,6 +18,7 @@ function fromDoc(d) {
     const i = { name: String(d.desc || ''), amount: Number(d.amount) || 0, at, day: new Date(at).getDate() };
     for (const f of FIELDS) i[f] = d[f] || null;
     if (i.cat) return i;
+    i.old = true;
     // Versi lama: cuma punya type dan method. Pemasukan selalu uang tunai, walaupun method-nya tertinggal "paylater".
     if (d.type === 'pay_bill') Object.assign(i, { name: i.name || 'bayar paylater', cat: PAY, service: OLD_PAYLATER, wallet: 'Cash' });
     else if (d.type === 'income') Object.assign(i, { name: i.name || 'pemasukan', cat: 'Pemasukan', wallet: 'Cash' });
@@ -142,36 +143,9 @@ async function load(user) {
         render();
     }, failed);
     drawHide();
-    if (!data.wallets) openSetup(); // disimpan setelah dijawab atau dilewati
-    else render();
+    render();
     $('loading').hidden = true;
 }
-
-// --- pertama kali: saldo awal
-function openSetup() {
-    const pause = loaded;
-    loaded = false; render(); loaded = pause; // gambar dulu tanpa menyimpan
-    $('s-note').textContent = every().length ? 'Catatan lama lu tetap ada. Isi saldo yang sekarang biar hitungannya pas.' : 'Cukup sekali ini. Wallet lain bisa ditambah nanti.';
-    $('s-sheet').showModal();
-}
-document.querySelectorAll('#s-form input').forEach(i => i.oninput = () => i.setCustomValidity(''));
-$('s-form').onsubmit = e => {
-    e.preventDefault();
-    const filled = [...document.querySelectorAll('#s-form input')].filter(i => i.value.trim());
-    for (const i of filled) {
-        i.amount = /^(rp\.?\s*)?0$/i.test(i.value.trim()) ? 0 : readAmount(i.value);
-        if (i.amount === null) { i.setCustomValidity('Contoh: 200.000 atau 200rb'); i.reportValidity(); return; }
-    }
-    for (const i of filled) {
-        const w = i.dataset.w;
-        if (!Object.hasOwn(WALLETS, w)) { WALLETS[w] = 0; ALIAS[aliasOf(w)] = w; }
-        WALLETS[w] += i.amount - balance(w);
-        opened.add(w);
-    }
-    $('s-sheet').close();
-};
-$('s-skip').onclick = () => $('s-sheet').close();
-$('s-sheet').onclose = () => { render(); $('msg').focus(); };
 
 // --- akun
 const google = () => new firebase.auth.GoogleAuthProvider();
